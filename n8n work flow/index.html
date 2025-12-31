@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Constructor University - Course Advisor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: "#667eea",
+            secondary: "#764ba2"
+          }
+        }
+      }
+    }
+  </script>
+</head>
+
+<body class="min-h-screen bg-gradient-to-br from-primary to-secondary flex items-center justify-center p-4">
+  <div class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-4 gap-4">
+
+    <!-- Sidebar -->
+    <aside class="bg-white/95 rounded-2xl shadow-xl p-5 space-y-5 lg:col-span-1">
+      <div>
+        <h3 class="font-bold text-lg text-primary">⚙️ Search Settings</h3>
+
+        <label class="block mt-3 text-sm font-semibold text-gray-700">📁 Data Source</label>
+        <select id="sourceFilter" class="w-full mt-1 border rounded-xl px-3 py-2 text-sm">
+          <option value="all" selected>All</option>
+          <option value="pdf">PDF</option>
+          <option value="excel">Excel</option>
+          <option value="web">Web</option>
+        </select>
+
+        <label class="block mt-4 text-sm font-semibold text-gray-700">🔢 Results to Retrieve (<span id="topKLabel">12</span>)</label>
+        <input id="topK" type="range" min="5" max="50" value="12" class="w-full mt-2"/>
+      </div>
+
+      <hr/>
+
+      <div>
+        <h3 class="font-bold text-lg text-primary">📊 Session Stats</h3>
+        <div class="grid grid-cols-2 gap-3 mt-3">
+          <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <div class="text-xs text-gray-500">Queries</div>
+            <div id="queryCount" class="text-xl font-bold text-primary">0</div>
+          </div>
+          <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <div class="text-xs text-gray-500">Messages</div>
+            <div id="msgCount" class="text-xl font-bold text-primary">0</div>
+          </div>
+        </div>
+      </div>
+
+      <hr/>
+
+      <div>
+        <h3 class="font-bold text-lg text-primary">🚀 Actions</h3>
+        <div class="grid grid-cols-2 gap-3 mt-3">
+          <button id="clearBtn" class="rounded-xl bg-red-500 text-white py-2 text-sm font-semibold hover:opacity-90">🗑️ Clear</button>
+          <button id="exportBtn" class="rounded-xl bg-gray-800 text-white py-2 text-sm font-semibold hover:opacity-90">💾 Export</button>
+        </div>
+      </div>
+
+      <hr/>
+
+      <div>
+        <h3 class="font-bold text-lg text-primary">💡 Try These</h3>
+        <div class="space-y-2 mt-3">
+          <button class="exampleBtn w-full text-left bg-gray-50 hover:bg-gray-100 rounded-xl p-3 text-sm" data-q="List all programs related to data science">🎯 Data Science Programs</button>
+          <button class="exampleBtn w-full text-left bg-gray-50 hover:bg-gray-100 rounded-xl p-3 text-sm" data-q="What is the Computer Science program about?">💻 Computer Science</button>
+          <button class="exampleBtn w-full text-left bg-gray-50 hover:bg-gray-100 rounded-xl p-3 text-sm" data-q="Compare AI and Data Engineering programs">⚖️ Compare Programs</button>
+          <button class="exampleBtn w-full text-left bg-gray-50 hover:bg-gray-100 rounded-xl p-3 text-sm" data-q="Show me programs with Python courses">🐍 Python Courses</button>
+          <button class="exampleBtn w-full text-left bg-gray-50 hover:bg-gray-100 rounded-xl p-3 text-sm" data-q="What are admission requirements for Masters?">📝 Admission Info</button>
+        </div>
+      </div>
+
+      <div class="text-xs text-gray-500 pt-2">
+        Backend endpoint expected: <code class="bg-gray-100 px-1 rounded">/api/ask</code>
+      </div>
+    </aside>
+
+    <!-- Main Chat -->
+    <main class="bg-white/95 rounded-2xl shadow-xl p-6 flex flex-col lg:col-span-3">
+      <!-- Header -->
+      <div class="rounded-2xl text-white p-8 bg-gradient-to-r from-primary to-secondary shadow-lg mb-5">
+        <h1 class="text-3xl font-bold">🎓 Constructor University</h1>
+        <p class="text-white/90 mt-1 text-lg">AI-Powered Course Advisor</p>
+      </div>
+
+      <!-- Welcome -->
+      <div id="welcome" class="bg-gradient-to-r from-gray-50 to-gray-100 rounded-2xl p-6 mb-4">
+        <h2 class="text-xl font-bold text-primary">👋 Welcome!</h2>
+        <p class="text-gray-700 mt-2">Ask about programs, compare options, and view citations from the knowledge base.</p>
+        <p class="text-gray-700 mt-1 font-semibold">💡 Use the example buttons on the left to start.</p>
+      </div>
+
+      <!-- Chat Box -->
+      <div id="chatBox" class="flex-1 overflow-y-auto bg-gray-50 rounded-2xl p-4 space-y-3"></div>
+
+      <!-- Input -->
+      <form id="chatForm" class="mt-4 flex gap-2 items-center">
+        <input id="message" type="text" required
+               class="flex-1 border rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+               placeholder="💬 Ask me anything about Constructor University programs..."/>
+        <button id="sendBtn" type="submit"
+                class="rounded-xl bg-primary text-white px-5 py-3 text-sm font-semibold hover:opacity-90">
+          Send
+        </button>
+      </form>
+
+      <div class="mt-4 text-center text-xs text-gray-500">
+        📧 admissions@constructor.university • 🌐 constructor.university • 📞 +49 421 200 4200
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // ---------- Session ----------
+    let sessionId = localStorage.getItem("cu_sessionId");
+    if (!sessionId) {
+      sessionId = "sess-" + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem("cu_sessionId", sessionId);
+    }
+
+    // ---------- State ----------
+    const state = {
+      queryCount: 0,
+      messages: [] // {role:"user"|"assistant", content, timestamp, responseData?}
+    };
+
+    // ---------- Elements ----------
+    const chatBox = document.getElementById("chatBox");
+    const chatForm = document.getElementById("chatForm");
+    const messageInput = document.getElementById("message");
+    const queryCountEl = document.getElementById("queryCount");
+    const msgCountEl = document.getElementById("msgCount");
+    const welcome = document.getElementById("welcome");
+
+    const sourceFilterEl = document.getElementById("sourceFilter");
+    const topKEl = document.getElementById("topK");
+    const topKLabel = document.getElementById("topKLabel");
+
+    const clearBtn = document.getElementById("clearBtn");
+    const exportBtn = document.getElementById("exportBtn");
+
+    // ---------- UI Helpers ----------
+    function escapeHtml(str) {
+      return (str ?? "").replace(/[&<>"']/g, m => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"
+      }[m]));
+    }
+
+    function sourceBadge(source) {
+      const s = (source || "unknown").toLowerCase();
+      const styles = {
+        pdf: "bg-red-500",
+        excel: "bg-green-600",
+        web: "bg-blue-600",
+        unknown: "bg-gray-500"
+      };
+      const icons = { pdf:"📄", excel:"📊", web:"🌐", unknown:"📌" };
+      return `<span class="inline-block ${styles[s] || styles.unknown} text-white text-[10px] font-bold px-3 py-1 rounded-full mr-2">
+        ${icons[s] || "📌"} ${s.toUpperCase()}
+      </span>`;
+    }
+
+    function renderMetrics(resp) {
+      const mode = escapeHtml(resp?.mode || "answer").toUpperCase();
+      const citations = resp?.citations || [];
+      const hits = resp?.hits || [];
+      const programs = new Set(hits.map(h => h.program_id).filter(Boolean));
+
+      return `
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+          <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <div class="text-xs text-gray-500">Query Mode</div>
+            <div class="font-bold text-primary">${mode}</div>
+          </div>
+          <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <div class="text-xs text-gray-500">Citations Found</div>
+            <div class="font-bold text-primary">${citations.length}</div>
+          </div>
+          <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <div class="text-xs text-gray-500">Programs Referenced</div>
+            <div class="font-bold text-primary">${programs.size}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCitations(resp) {
+      const citations = resp?.citations || [];
+      if (!citations.length) return "";
+
+      const items = citations.map((c, idx) => {
+        const programId = escapeHtml(c.program_id || "N/A");
+        const programName = escapeHtml(c.program_name || programId);
+        const chunkId = escapeHtml(c.chunk_id || "N/A");
+        const quote = escapeHtml(c.quote || "");
+        const score = Number(c.score || 0).toFixed(3);
+        const src = c.source || "unknown";
+
+        return `
+          <div class="bg-gradient-to-r from-yellow-50 to-yellow-100 border-l-4 border-orange-400 rounded-xl p-3 mt-2 shadow-sm">
+            <div class="text-sm">
+              <strong>#${idx + 1}</strong> ${sourceBadge(src)}
+              <strong class="text-orange-700">${programName}</strong>
+              <span class="text-gray-500 text-xs">(${programId})</span>
+            </div>
+            <div class="text-xs text-gray-600 mt-1">Chunk: ${chunkId} | Relevance: ${score}</div>
+            <div class="text-sm italic text-gray-800 mt-1">"${quote}"</div>
+          </div>
+        `;
+      }).join("");
+
+      // simple details/summary expander
+      return `
+        <details class="mt-4">
+          <summary class="cursor-pointer select-none font-semibold text-primary bg-gray-50 rounded-xl px-4 py-3">
+            📚 View ${citations.length} Source Citations
+          </summary>
+          <div class="mt-2">
+            ${items}
+            <button class="downloadCitations mt-3 w-full bg-gray-900 text-white rounded-xl py-2 text-sm font-semibold hover:opacity-90">
+              📥 Download Citations
+            </button>
+          </div>
+        </details>
+      `;
+    }
+
+    function appendUserMessage(text) {
+      const html = `
+        <div class="flex justify-end">
+          <div class="max-w-[85%] bg-gradient-to-r from-primary to-secondary text-white p-4 rounded-2xl rounded-br-md shadow">
+            <div class="text-xs opacity-90 font-semibold mb-1">👤 You</div>
+            <div class="text-sm whitespace-pre-wrap">${escapeHtml(text)}</div>
+          </div>
+        </div>
+      `;
+      chatBox.insertAdjacentHTML("beforeend", html);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function appendAssistantMessage(resp) {
+      const answer = resp?.answer || "No response received.";
+      const html = `
+        <div class="flex justify-start">
+          <div class="max-w-[85%] bg-white border rounded-2xl rounded-bl-md p-4 shadow-sm">
+            <div class="text-xs text-gray-600 font-semibold mb-1">🤖 Course Advisor</div>
+            <div class="text-sm text-gray-900 whitespace-pre-wrap">${escapeHtml(answer)}</div>
+            ${renderMetrics(resp)}
+            ${renderCitations(resp)}
+          </div>
+        </div>
+      `;
+      chatBox.insertAdjacentHTML("beforeend", html);
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      // hook citation download button inside latest assistant message
+      const last = chatBox.lastElementChild;
+      const btn = last.querySelector(".downloadCitations");
+      if (btn) {
+        btn.addEventListener("click", () => downloadCitations(resp));
+      }
+    }
+
+    function setStats() {
+      queryCountEl.textContent = state.queryCount;
+      msgCountEl.textContent = state.messages.length;
+      welcome.style.display = state.messages.length ? "none" : "block";
+    }
+
+    // ---------- Downloads ----------
+    function downloadJSON(obj, filename) {
+      const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadText(text, filename) {
+      const blob = new Blob([text], { type: "text/plain" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadCitations(resp) {
+      const citations = resp?.citations || [];
+      let out = "CONSTRUCTOR UNIVERSITY COURSE ADVISOR - CITATIONS\n";
+      out += "=".repeat(60) + "\n\n";
+      citations.forEach((c, i) => {
+        out += `${i + 1}. ${c.program_name || "N/A"} (${c.program_id || "N/A"})\n`;
+        out += `   Source: ${c.source || "unknown"}\n`;
+        out += `   Chunk ID: ${c.chunk_id || "N/A"}\n`;
+        out += `   Relevance: ${Number(c.score || 0).toFixed(3)}\n`;
+        out += `   Quote: ${c.quote || ""}\n\n`;
+      });
+      downloadText(out, `citations_${new Date().toISOString().replace(/[:.]/g,"-")}.txt`);
+    }
+
+    // ---------- Controls ----------
+    topKEl.addEventListener("input", () => {
+      topKLabel.textContent = topKEl.value;
+    });
+
+    clearBtn.addEventListener("click", () => {
+      state.queryCount = 0;
+      state.messages = [];
+      chatBox.innerHTML = "";
+      setStats();
+    });
+
+    exportBtn.addEventListener("click", () => {
+      if (!state.messages.length) return;
+      downloadJSON({
+        export_date: new Date().toISOString(),
+        total_queries: state.queryCount,
+        sessionId,
+        conversation: state.messages
+      }, `chat_${new Date().toISOString().replace(/[:.]/g,"-")}.json`);
+    });
+
+    document.querySelectorAll(".exampleBtn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        messageInput.value = btn.dataset.q;
+        messageInput.focus();
+      });
+    });
+
+    // ---------- Submit ----------
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = messageInput.value.trim();
+      if (!text) return;
+
+      // update state + UI
+      state.queryCount += 1;
+      const userMsg = { role: "user", content: text, timestamp: new Date().toISOString() };
+      state.messages.push(userMsg);
+      appendUserMessage(text);
+      setStats();
+      messageInput.value = "";
+
+      // send to backend
+      const payload = {
+        sessionId,
+        query: text,
+        source: sourceFilterEl.value,
+        top_k: Number(topKEl.value)
+      };
+
+      try {
+        // IMPORTANT: change this to your real backend URL
+        const res = await fetch("http://localhost:5678/webhook-test/rag-chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          const t = await res.text();
+          throw new Error(`HTTP ${res.status}: ${t}`);
+        }
+
+        const resp = await res.json(); // should match your ask_kb output
+        const botMsg = {
+          role: "assistant",
+          content: resp?.answer || "",
+          responseData: resp,
+          timestamp: new Date().toISOString()
+        };
+        state.messages.push(botMsg);
+
+        appendAssistantMessage(resp);
+        setStats();
+      } catch (err) {
+        const errorMsg = `⚠️ Error contacting backend: ${err.message}`;
+        state.messages.push({ role: "assistant", content: errorMsg, timestamp: new Date().toISOString() });
+        appendAssistantMessage({ answer: errorMsg, citations: [], hits: [], mode: "error" });
+        setStats();
+        console.error(err);
+      }
+    });
+
+    setStats();
+  </script>
+</body>
+</html>
